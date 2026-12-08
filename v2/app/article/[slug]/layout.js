@@ -17,7 +17,7 @@ export default async function ArticleLayout({ children, params }) {
         <a href="/"><h2 className={styles.headerTitle}>이우드의 블로그</h2></a>
       </header>
       <nav>
-        <Link href="/page/1" className={styles.back} aria-label="목록으로" title="목록으로">
+        <Link href="/" className={styles.back} aria-label="목록으로" title="목록으로">
           <IoArrowBack aria-hidden />
         </Link>
       </nav>

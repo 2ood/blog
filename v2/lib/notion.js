@@ -1,5 +1,6 @@
 import { Client } from '@notionhq/client';
 import { cache } from 'react';
+import { unstable_cache as persistentCache } from 'next/cache';
 import { getPostMeta, plainText } from './postMeta';
 
 export const revalidate = 3600; // revalidate the data at most every hour
@@ -182,18 +183,70 @@ export async function getAdjacentArticles(currentSlug) {
   };
 }
 
-export async function getPaginatedPosts(pageNumber, pageSize) {
-  const allPosts = (await getDatabase()).filter((p) => getPostMeta(p).isListed);
-  const start = (pageNumber - 1) * pageSize;
-  const paginated = allPosts.slice(start, start + pageSize);
+// Every post the list shows (Published, Confidential, Upcoming), newest first.
+export async function getListedPosts() {
+  return (await getDatabase()).filter((p) => getPostMeta(p).isListed);
+}
 
-  const total = allPosts.length;
-  const totalPages = Math.ceil(total / pageSize);
+// ---- Card previews: the opening paragraphs of public posts ----
 
-  return {
-    posts: paginated,
-    totalPages,
+const PREVIEW_BLOCK_TYPES = new Set([
+  'paragraph', 'heading_1', 'heading_2', 'heading_3', 'quote', 'callout',
+  'bulleted_list_item', 'numbered_list_item', 'to_do', 'toggle',
+]);
+const PREVIEW_PARAGRAPHS = 3;
+const PREVIEW_CHARS = 600;
+const PREVIEW_CONCURRENCY = 3; // Notion allows ~3 requests/s on average
+const PREVIEW_CACHE_SECONDS = 7 * 24 * 60 * 60;
+
+// Cached across requests and deployments. `lastEdited` is only part of the cache
+// key, so a post is fetched again only after it is edited in Notion.
+const fetchPreview = persistentCache(
+  // eslint-disable-next-line no-unused-vars
+  async (pageId, lastEdited) => {
+    const { results } = await notion.blocks.children.list({ block_id: pageId, page_size: 15 });
+    const paragraphs = [];
+    let length = 0;
+    // .some() stops at the first `true`: once enough text has been collected.
+    results.some((block) => {
+      if (!PREVIEW_BLOCK_TYPES.has(block.type)) return false;
+      const text = plainText(block[block.type].rich_text).trim();
+      if (!text) return false;
+      const room = PREVIEW_CHARS - length;
+      paragraphs.push(text.length > room ? `${text.slice(0, room).trimEnd()}…` : text);
+      length += text.length;
+      return paragraphs.length >= PREVIEW_PARAGRAPHS || length >= PREVIEW_CHARS;
+    });
+    return paragraphs;
+  },
+  ['post-preview-v1'],
+  { revalidate: PREVIEW_CACHE_SECONDS },
+);
+
+// Map of post id -> opening paragraphs, for Published posts only. Confidential
+// content must never reach the list, so those posts are skipped here.
+export async function getPostPreviews(posts) {
+  const publicPosts = posts.filter((p) => {
+    const meta = getPostMeta(p);
+    return meta.isPublished && !meta.isConfidential;
+  });
+
+  const previews = new Map();
+  let next = 0;
+  const worker = async () => {
+    while (next < publicPosts.length) {
+      const post = publicPosts[next++];
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        previews.set(post.id, await fetchPreview(post.id, post.last_edited_time));
+      } catch (error) {
+        // A missing preview must not break the list; it is retried next render.
+        console.error(`Preview fetch failed for ${post.id}:`, error.message);
+      }
+    }
   };
+  await Promise.all(Array.from({ length: PREVIEW_CONCURRENCY }, worker));
+  return previews;
 }
 
 export async function getComments(slug) {
