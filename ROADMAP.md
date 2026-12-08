@@ -3,7 +3,11 @@
 Scope: `v2/` (Next.js + Notion API blog, deployed on Vercel). `v1/` is the retired Firebase version.
 
 ## In Progress
-- [ ] Design renovation of v2 (brief pending)
+- [ ] Design renovation of v2 — post list first (article page and fonts unchanged for now)
+  - [ ] Show every listed post at `/`; `/page/N` renders the same list with a canonical link to `/` (no redirect: the old permanent `/` → `/page/1` redirect is cached by browsers); remove pagination
+  - [ ] Single horizontal scroll-snap row of text-only portrait cards; desktop ← → buttons
+  - [ ] List colors as theme tokens with dark values; skeleton loading row
+  - [ ] Lint, build, verify at mobile/desktop widths in both themes
 
 ## Planned
 - [ ] Dark-mode colors for components still hard-coded for light mode: callouts, ArticleNav cards, blockquote border, passcode gate, comment section
