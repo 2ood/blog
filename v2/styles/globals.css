@@ -20,11 +20,28 @@ body {
   --bg-color: #fff;
   --text-color: #111;
   --link-color: #2563eb;
+  --muted-color: #6b7280;
+  --surface-color: #fff;
+  --border-color: #e5e7eb;
+  --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  --card-shadow-hover: 0 10px 24px rgba(0, 0, 0, 0.12);
+  --skeleton-color: #f1f1f3;
+  --recent-color: #d97706;
+  --upcoming-color: #16a34a;
 }
 
 .dark {
   --bg-color: #121212;
   --text-color: #eee;
+  --link-color: #60a5fa;
+  --muted-color: #9ca3af;
+  --surface-color: #1e1e24;
+  --border-color: #2e2e36;
+  --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --card-shadow-hover: 0 10px 24px rgba(0, 0, 0, 0.55);
+  --skeleton-color: #26262d;
+  --recent-color: #fbbf24;
+  --upcoming-color: #4ade80;
 }
 
 /* ==================================================
